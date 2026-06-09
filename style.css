@@ -1,0 +1,1484 @@
+/* ============================================================
+   Zhihu Retro Cleaner v1.3.15
+   修复: 文章固定操作栏与末尾原生推荐推广
+   ============================================================ */
+
+/* ---- 白屏防护：JS 加载失败时 5 秒后自动恢复可见 ---- */
+@keyframes tabbit-zhihu-failsafe {
+  to { visibility: visible !important; }
+}
+
+html body.tabbit-zhihu-mounted:not(.tabbit-zhihu-ready) {
+  background: #EAE5D9 !important;
+}
+html body.tabbit-zhihu-mounted:not(.tabbit-zhihu-ready) > * {
+  visibility: hidden !important;
+  animation: tabbit-zhihu-failsafe 0s 5s forwards;
+}
+html body.tabbit-zhihu-mounted:not(.tabbit-zhihu-ready) > #tabbit-zhihu-panel {
+  visibility: visible !important;
+}
+html body.tabbit-zhihu-mounted.tabbit-zhihu-ready > * {
+  visibility: visible !important;
+}
+
+:root {
+  --tabbit-body-bg: #EAE5D9;
+  --tabbit-card-bg: #F5F1E6;
+  --tabbit-title: #2C2C2C;
+  --tabbit-secondary: #737373;
+  --tabbit-shadow: 0 2px 16px rgba(0, 0, 0, 0.08);
+  --tabbit-card-border: 1px solid rgba(0, 0, 0, 0.06);
+  --tabbit-nav-bg: rgba(234, 229, 217, 0.9);
+  --tabbit-font: 'Nunito', 'SF Pro Rounded', 'PingFang SC', sans-serif;
+  --tabbit-content-width: clamp(680px, 60vw, 860px);
+  --tabbit-nav-width: clamp(600px, 56vw, 800px);
+  --tabbit-nav-height: 60px;
+  --header-offset: 100px;
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+html body.tabbit-zhihu-mounted,
+html body.tabbit-zhihu-mounted * {
+  font-family: var(--tabbit-font);
+}
+
+html body.tabbit-zhihu-mounted {
+  min-width: 320px;
+  background: var(--tabbit-body-bg);
+  color: var(--tabbit-title);
+}
+
+html body.tabbit-zhihu-mounted a,
+html body.tabbit-zhihu-mounted a:visited,
+html body.tabbit-zhihu-mounted a:hover,
+html body.tabbit-zhihu-mounted button,
+html body.tabbit-zhihu-mounted .Button,
+html body.tabbit-zhihu-mounted .Button--blue,
+html body.tabbit-zhihu-mounted .Button--primary,
+html body.tabbit-zhihu-mounted .VoteButton {
+  color: var(--tabbit-title);
+  background-color: transparent;
+  box-shadow: none;
+}
+
+html body.tabbit-zhihu-mounted svg,
+html body.tabbit-zhihu-mounted path {
+  color: var(--tabbit-secondary);
+  fill: currentColor;
+}
+
+html body.tabbit-zhihu-mounted .tabbit-zhihu-header,
+html body.tabbit-zhihu-mounted header.AppHeader,
+html body.tabbit-zhihu-mounted header[role="banner"] {
+  position: fixed;
+  top: calc(20px + var(--safe-top));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: var(--tabbit-nav-width);
+  height: var(--tabbit-nav-height);
+  min-width: 600px;
+  max-width: 90vw;
+  border-radius: 30px;
+  background: var(--tabbit-nav-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  border: 0;
+  overflow: hidden;
+  transition: transform 220ms ease, opacity 220ms ease;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-nav-hidden .tabbit-zhihu-header,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-nav-hidden header.AppHeader,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-nav-hidden header[role="banner"] {
+  transform: translate(-50%, calc(-96px - var(--safe-top)));
+  opacity: 0;
+  pointer-events: none;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] > div,
+html body.tabbit-zhihu-mounted .tabbit-zhihu-header > div {
+  width: 100%;
+  height: var(--tabbit-nav-height);
+  min-width: 0;
+  max-width: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  box-sizing: border-box;
+  background: transparent;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] a[aria-label="知乎"] {
+  display: flex;
+  filter: grayscale(100%) opacity(60%);
+  flex: 0 0 auto;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex: 0 0 auto;
+  background: transparent;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] nav a {
+  display: none;
+  color: var(--tabbit-secondary);
+  font-size: 15px;
+  font-weight: 600;
+  background: transparent;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] nav a[href*="/follow"],
+html body.tabbit-zhihu-mounted header[role="banner"] nav a[href="https://www.zhihu.com/"],
+html body.tabbit-zhihu-mounted header[role="banner"] nav a[href="/"] {
+  display: flex;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] nav a.is-active {
+  color: var(--tabbit-title);
+  font-weight: 700;
+  border-bottom: none;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] nav a.is-active::after {
+  content: '';
+  display: block;
+  position: absolute;
+  bottom: -14px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: var(--tabbit-title);
+  border-radius: 2px;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] nav a::after,
+html body.tabbit-zhihu-mounted header[role="banner"] nav a::before {
+  display: none;
+  content: none;
+  border: none;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] [role="search"],
+html body.tabbit-zhihu-mounted header[role="banner"] .SearchBar {
+  display: flex;
+  width: clamp(200px, 25vw, 300px);
+  height: 38px;
+  flex: 0 1 auto;
+  background: rgba(255, 255, 255, 0.4);
+  border-radius: 19px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] input {
+  height: 38px;
+  color: var(--tabbit-title);
+  background: transparent;
+  font-size: 14px;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] input::placeholder {
+  color: transparent;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] button[aria-label="搜索"] {
+  color: var(--tabbit-secondary);
+  background: transparent;
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] .AppHeader-profileAvatar,
+html body.tabbit-zhihu-mounted header[role="banner"] .AppHeader-profileEntry {
+  display: flex;
+  flex: 0 0 auto;
+  filter: grayscale(100%) opacity(80%);
+}
+
+html body.tabbit-zhihu-mounted header[role="banner"] [href*="/hot"],
+html body.tabbit-zhihu-mounted header[role="banner"] [href*="/column"],
+html body.tabbit-zhihu-mounted header[role="banner"] [href*="/ring"],
+html body.tabbit-zhihu-mounted header[role="banner"] [href*="/consult"],
+html body.tabbit-zhihu-mounted header[role="banner"] [href*="/fiore"],
+html body.tabbit-zhihu-mounted header[role="banner"] [href*="zhida.zhihu.com"],
+html body.tabbit-zhihu-mounted header[role="banner"] [href*="/notifications"],
+html body.tabbit-zhihu-mounted header[role="banner"] [href*="/messages"],
+html body.tabbit-zhihu-mounted header[role="banner"] [href*="/creator"],
+html body.tabbit-zhihu-mounted header[role="banner"] .SearchBar-askContainer {
+  display: none;
+}
+
+/* 注意：:has() 需要 Chrome 105+ / Safari 15.4+ / Firefox 121+，
+   不支持的浏览器由 content.js 的 hideSearchDropdowns() 降级处理 */
+html body.tabbit-zhihu-mounted .SearchBar-menu,
+html body.tabbit-zhihu-mounted .AutoComplete-menu,
+html body.tabbit-zhihu-mounted .Popover:has(.SearchBar-menu),
+html body.tabbit-zhihu-mounted .Popover:has([class*="SearchMenu"]) {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+html body.tabbit-zhihu-mounted .App-main,
+html body.tabbit-zhihu-mounted main[role="main"] {
+  width: 100%;
+  background: var(--tabbit-body-bg);
+  padding-top: var(--header-offset);
+  padding-bottom: 40px;
+}
+
+html body.tabbit-zhihu-mounted .Topstory-mainColumn + *,
+html body.tabbit-zhihu-mounted [role="complementary"],
+html body.tabbit-zhihu-mounted aside:not(.AuthorInfo),
+html body.tabbit-zhihu-mounted .GlobalSideBar,
+html body.tabbit-zhihu-mounted .CornerButtons,
+html body.tabbit-zhihu-mounted .CreatorEntrance,
+html body.tabbit-zhihu-mounted .HotSearchCard,
+html body.tabbit-zhihu-mounted footer[role="contentinfo"],
+html body.tabbit-zhihu-mounted .WriteArea {
+  display: none;
+}
+
+/* ============================================================
+   [v1.3.9 核心修复 A] 泛型骨架屏与 SVG 强力覆盖
+   ============================================================ */
+html body.tabbit-zhihu-mounted [class*="PlaceHolder" i],
+html body.tabbit-zhihu-mounted [class*="placeholder" i],
+html body.tabbit-zhihu-mounted [class*="skeleton" i] {
+  background-color: var(--tabbit-card-bg) !important;
+  background-image: none !important; /* 强制覆盖知乎原生渐变动画 */
+  border-radius: 12px !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* 核心：压制 SVG 动画的白色 / 浅灰色 fill 属性，强制其融入背景 */
+html body.tabbit-zhihu-mounted [class*="PlaceHolder" i] svg rect,
+html body.tabbit-zhihu-mounted [class*="placeholder" i] svg rect,
+html body.tabbit-zhihu-mounted [class*="skeleton" i] svg rect,
+html body.tabbit-zhihu-mounted [class*="PlaceHolder" i] svg path,
+html body.tabbit-zhihu-mounted [class*="placeholder" i] svg path,
+html body.tabbit-zhihu-mounted [class*="skeleton" i] svg path {
+  fill: #EAE5D9 !important;
+}
+
+/* ============================================================
+   二级路由通用容器 (最近浏览 / 设置 等)
+   ============================================================ */
+
+/* ---- 外层容器居中 ---- */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page main > div,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsMain,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .CollectionsDetailPage {
+  width: var(--tabbit-content-width) !important;
+  max-width: var(--tabbit-content-width) !important;
+  margin: 0 auto !important;
+  float: none !important;
+  position: relative !important;
+}
+
+/* ---- 隐藏所有侧边栏 ---- */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsMain-sideColumn,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page main > div > div:last-child:not(:first-child),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .GlobalSideBar,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SideColumn {
+  display: none !important;
+}
+
+/* ---- 内容区撑满 ---- */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page main > div > div:first-child,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsMain > div:first-child {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  float: none !important;
+}
+
+/* ---- 通用卡片样式 ---- */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .Card {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  margin-bottom: 16px !important;
+  padding: 24px 32px !important;
+  box-sizing: border-box !important;
+}
+
+/* ---- 设置页 ---- */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsMain {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsMain > div:first-child {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  padding: 24px 32px !important;
+  box-sizing: border-box !important;
+}
+
+/* 设置页导航 */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsNav {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  padding: 12px !important;
+  margin-bottom: 24px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsNav-link {
+  color: var(--tabbit-secondary) !important;
+  background: transparent !important;
+  padding: 10px 16px !important;
+  border-radius: 8px !important;
+  font-size: 14px !important;
+  transition: background 0.2s ease, color 0.2s ease !important;
+  border: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsNav-link:hover {
+  background: rgba(0, 0, 0, 0.04) !important;
+  color: var(--tabbit-title) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsNav-link.is-active {
+  color: var(--tabbit-title) !important;
+  font-weight: 600 !important;
+  background: rgba(0, 0, 0, 0.06) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .SettingsNav-linkTxt {
+  color: inherit !important;
+}
+
+/* ---- 最近浏览页 ---- */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .HotSearchCard {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  padding: 20px 24px !important;
+  margin-bottom: 16px !important;
+  box-sizing: border-box !important;
+}
+
+/* ---- 通用二级页内容样式 ---- */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .List-item {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  margin-bottom: 16px !important;
+  padding: 20px 24px !important;
+  box-sizing: border-box !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .ContentItem-title,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page h1,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page h2 {
+  color: var(--tabbit-title) !important;
+  font-weight: 600 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .RichContent,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .RichText,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page p {
+  color: var(--tabbit-secondary) !important;
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page a {
+  color: var(--tabbit-title) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .TopstoryItem,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page [data-za-detail-view-path-module] {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* 隐藏页面底部 footer */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page footer,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .Footer {
+  display: none !important;
+}
+
+/* ============================================================
+   二级页面特殊样式 - 修复父元素样式
+   ============================================================ */
+
+/* 过渡效果类 */
+html body.tabbit-zhihu-transition * {
+  transition: background 0.3s ease, border 0.3s ease, box-shadow 0.3s ease,
+              padding 0.3s ease, margin 0.3s ease;
+}
+
+/* 设置主容器 - 修复边框半径 */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .tabbit-zhihu-settings-main {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important; /* [修复] 确保父元素也有圆角 */
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  margin: 0 auto 24px auto !important;
+  padding: 24px 32px !important;
+  box-sizing: border-box !important;
+  width: var(--tabbit-content-width) !important;
+  max-width: var(--tabbit-content-width) !important;
+  transition: all 0.3s ease;
+}
+
+/* 设置页导航 - 修复边框半径 */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .tabbit-zhihu-settings-nav {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important; /* [修复] 确保导航也有圆角 */
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  padding: 12px !important;
+  margin-bottom: 24px !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  transition: all 0.3s ease;
+}
+
+/* 通用列表项 - 修复边框半径 */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .tabbit-zhihu-generic-item {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  margin-bottom: 16px !important;
+  padding: 20px 24px !important;
+  box-sizing: border-box !important;
+  transition: all 0.3s ease;
+}
+
+/* 清除子元素背景叠加 */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .tabbit-zhihu-settings-main > * {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important; /* [修复] 子元素取消圆角，避免叠加 */
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .tabbit-zhihu-settings-nav > * {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important; /* [修复] 子元素取消圆角 */
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-generic-page .tabbit-zhihu-generic-item > * {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important; /* [修复] 子元素取消圆角 */
+}
+
+/* ============================================================
+   搜索结果页
+   ============================================================ */
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page main .SearchTabs {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page main .SearchTabs-inner {
+  width: var(--tabbit-content-width) !important;
+  max-width: var(--tabbit-content-width) !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .Search-container,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .tabbit-zhihu-search-container {
+  display: block !important;
+  width: var(--tabbit-content-width) !important;
+  max-width: var(--tabbit-content-width) !important;
+  margin: 0 auto !important;
+  padding: 10px 0 40px !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .Search-container > :not(.SearchMain) {
+  display: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .tabbit-zhihu-search-main,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .ListShortcut,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .List {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .tabbit-zhihu-search-card,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain > .List > :not([class*="placeholder" i]):not([class*="skeleton" i]),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain > .ListShortcut > .List > :not([class*="placeholder" i]):not([class*="skeleton" i]) {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  margin: 0 0 16px !important;
+  background: var(--tabbit-card-bg) !important;
+  border: var(--tabbit-card-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .tabbit-zhihu-search-card .Card,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .tabbit-zhihu-search-card .SearchResult-Card,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .tabbit-zhihu-search-card .List-item {
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .List-item:not(.tabbit-zhihu-search-card),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .ContentItem {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .List-item {
+  padding: 20px 24px !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .tabbit-zhihu-search-card .List-item + .List-item {
+  border-top: var(--tabbit-card-border) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .ContentItem-title,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain h1,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain h2 {
+  color: var(--tabbit-title) !important;
+  font-weight: 600 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .RichContent,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain .RichText,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchMain p {
+  color: var(--tabbit-secondary) !important;
+  line-height: 1.6 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-search-page .SearchNoContent-wrap {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  padding: 48px 24px !important;
+  color: var(--tabbit-secondary) !important;
+  background: var(--tabbit-card-bg) !important;
+  border: var(--tabbit-card-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+}
+
+/* ============================================================
+   专栏文章页
+   ============================================================ */
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-content,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-Row-Content,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .tabbit-zhihu-article-row {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-Row-Content-right,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-Sub,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-NormalSub {
+  display: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-Row-Content-left,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .tabbit-zhihu-article-column,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-Row-Content-left-article,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .tabbit-zhihu-article-wrap {
+  box-sizing: border-box !important;
+  width: var(--tabbit-content-width) !important;
+  max-width: var(--tabbit-content-width) !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  background: transparent !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .tabbit-zhihu-article-cover {
+  overflow: hidden !important;
+  width: 100% !important;
+  margin: 0 0 20px !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .tabbit-zhihu-article-cover img {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-Main,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .tabbit-zhihu-article {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 0 20px !important;
+  padding: 32px 36px !important;
+  color: var(--tabbit-title) !important;
+  background: var(--tabbit-card-bg) !important;
+  border: var(--tabbit-card-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-Header,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-RichTextContainer,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-RichText,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .tabbit-zhihu-article-content {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  background: transparent !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-Title {
+  margin: 0 0 22px !important;
+  color: var(--tabbit-title) !important;
+  font-size: clamp(26px, 3vw, 36px) !important;
+  line-height: 1.35 !important;
+  font-weight: 700 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-Author,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .ContentItem-time,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-topicsAndReviewer {
+  color: var(--tabbit-secondary) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-RichText,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-RichText p,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-RichText li {
+  color: var(--tabbit-title) !important;
+  font-size: 16px !important;
+  line-height: 1.85 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-RichText h2,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-RichText h3,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-RichText h4 {
+  color: var(--tabbit-title) !important;
+  line-height: 1.45 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Post-RichText img:not(.Avatar) {
+  max-width: 100% !important;
+  height: auto !important;
+  border-radius: 8px !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Comments-container,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .tabbit-zhihu-article-comments {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 0 20px !important;
+  padding: 24px 28px !important;
+  background: var(--tabbit-card-bg) !important;
+  border: var(--tabbit-card-border) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .ContentItem-actions,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .tabbit-zhihu-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  margin: 20px 0 0 !important;
+  padding: 16px 0 0 !important;
+  background: transparent !important;
+  border-top: var(--tabbit-card-border) !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Sticky.RichContent-actions.is-fixed {
+  display: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .Sticky.RichContent-actions:not(.is-fixed) {
+  position: static !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 20px 0 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .ContentItem-actions button:not(.tabbit-zhihu-action-hidden),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .ContentItem-actions a:not(.tabbit-zhihu-action-hidden),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-article-page .ContentItem-actions > .tabbit-zhihu-action-group-visible {
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+/* ---- 头像下拉菜单 - 毛玻璃风格 ---- */
+html body.tabbit-zhihu-mounted .AppHeaderProfileMenu-container {
+  background: rgba(234, 229, 217, 0.96) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08) !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  overflow: hidden !important;
+  padding: 8px 0 !important;
+}
+
+html body.tabbit-zhihu-mounted .AppHeaderProfileMenu-item {
+  color: var(--tabbit-secondary) !important;
+  background: transparent !important;
+  padding: 10px 20px !important;
+  font-size: 14px !important;
+  transition: background 0.2s ease, color 0.2s ease !important;
+  border-radius: 8px !important;
+  margin: 0 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+html body.tabbit-zhihu-mounted .AppHeaderProfileMenu-item:hover {
+  background: rgba(0, 0, 0, 0.04) !important;
+  color: var(--tabbit-title) !important;
+}
+
+/* 隐藏下拉菜单的小三角箭头 */
+html body.tabbit-zhihu-mounted .AppHeaderProfileMenu-container .Popover-arrow {
+  display: none !important;
+}
+
+/* ============================================================
+   个人主页 (/people/) 完美单列重构
+   ============================================================ */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-profile-page .ProfileHeader-wrapper {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-profile-page .ProfileHeader {
+  width: var(--tabbit-content-width) !important;
+  max-width: var(--tabbit-content-width) !important;
+  margin: 0 auto 24px auto !important;
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  box-sizing: border-box !important;
+  overflow: hidden;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-profile-page .Profile-main {
+  width: var(--tabbit-content-width) !important;
+  max-width: var(--tabbit-content-width) !important;
+  margin: 0 auto !important;
+  background: transparent !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-profile-page .Profile-mainColumn {
+  width: 100% !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-profile-page .Profile-sideColumn {
+  display: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-profile-page .ProfileMain-header {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  margin-bottom: 24px !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-profile-page .List-item {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  margin-bottom: 24px !important;
+  padding: 24px 32px !important;
+  box-sizing: border-box !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-profile-page .Card {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* ============================================================
+   首页 Feed
+   ============================================================ */
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .Topstory-container,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .Topstory-mainColumn,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .Topstory-mainColumnCard,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .Topstory-content,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .ListShortcut,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .Topstory-recommend,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .Topstory-follow {
+  width: var(--tabbit-content-width);
+  max-width: var(--tabbit-content-width);
+  min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0;
+  float: none;
+  display: block;
+  background: transparent;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .TopstoryItem,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .Card,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .Feed,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .ContentItem,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .List-item,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed [data-za-detail-view-path-module],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed [data-za-extra-module] {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .tabbit-zhihu-card {
+  width: var(--tabbit-content-width);
+  max-width: var(--tabbit-content-width);
+  min-width: 0;
+  margin: 0 auto 20px auto;
+  padding: 24px 32px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tabbit-card-bg);
+  box-shadow: var(--tabbit-shadow);
+  overflow: hidden;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .tabbit-zhihu-card:last-child {
+  margin-bottom: 0;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .tabbit-zhihu-card .ContentItem,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .tabbit-zhihu-card .tabbit-zhihu-content-item {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .ContentItem,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .tabbit-zhihu-content-item,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .List-item {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background: transparent;
+  margin: 0;
+  padding: 0;
+}
+
+html body.tabbit-zhihu-mounted .ContentItem-title,
+html body.tabbit-zhihu-mounted .tabbit-zhihu-title {
+  margin: 0;
+  padding: 0;
+  color: var(--tabbit-title);
+  font-size: clamp(16px, 2.5vw, 18px);
+  line-height: 1.5;
+  font-weight: 600;
+  background: transparent;
+  width: 100%;
+  max-width: 100%;
+}
+
+html body.tabbit-zhihu-mounted .ContentItem-title a,
+html body.tabbit-zhihu-mounted .tabbit-zhihu-title a {
+  color: var(--tabbit-title);
+  font-size: inherit;
+  line-height: 1.5;
+  font-weight: 600;
+  text-decoration: none;
+  background: transparent;
+  display: block;
+  width: 100%;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .RichContent,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .tabbit-zhihu-summary {
+  margin: 0;
+  padding: 0;
+  color: var(--tabbit-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 400;
+  background: transparent;
+  width: 100%;
+  max-width: 100%;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .RichContent-inner,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .RichText,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .CopyrightRichText-richText {
+  color: var(--tabbit-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 400;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  background: transparent;
+  width: 100%;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .RichContent-cover,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .ContentItem-more,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .ContentItem-actions,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-feed .tabbit-zhihu-actions {
+  display: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-content-column,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-content-column,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .Question-main,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .Question-mainColumn,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .Question-main,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .Question-mainColumn {
+  width: var(--tabbit-content-width);
+  max-width: var(--tabbit-content-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .QuestionHeader-title,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-question-title,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .QuestionHeader-title,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-question-title {
+  color: var(--tabbit-title);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .QuestionHeader,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-question-header,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .QuestionHeader,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-question-header {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  padding: 28px 32px !important;
+  margin: 0 auto 24px auto !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  width: var(--tabbit-content-width) !important;
+  max-width: var(--tabbit-content-width) !important;
+  min-width: auto !important;
+  box-sizing: border-box !important;
+}
+
+html body.tabbit-zhihu-mounted .QuestionHeader-footer,
+html body.tabbit-zhihu-mounted .QuestionHeader-footer-inner,
+html body.tabbit-zhihu-mounted .QuestionButtonGroup {
+  background: transparent !important;
+}
+
+html body.tabbit-zhihu-mounted .QuestionHeader-content {
+  width: 100% !important;
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .Question-mainColumn > .Button,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ViewAll,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page [class*="ViewAll"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 14px 24px;
+  margin: 0 0 20px 0;
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  color: var(--tabbit-title) !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-sizing: border-box;
+  transition: background 0.2s ease;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ViewAll:hover,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page [class*="ViewAll"]:hover {
+  background: #EDE8D8 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .Card:not(.tabbit-zhihu-answer-item),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .Card:not(.tabbit-zhihu-answer-item) {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .AnswerItem:not(.tabbit-zhihu-answer-item),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .List-item:not(.tabbit-zhihu-answer-item),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem:not(.tabbit-zhihu-answer-item),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .AnswerCard:not(.tabbit-zhihu-answer-item),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .AnswerItem:not(.tabbit-zhihu-answer-item),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .List-item:not(.tabbit-zhihu-answer-item),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem:not(.tabbit-zhihu-answer-item),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .AnswerCard:not(.tabbit-zhihu-answer-item) {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-answer-item,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-answer-item {
+  display: block;
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 28px 32px;
+  box-sizing: border-box;
+  background: var(--tabbit-card-bg);
+  border-radius: 12px;
+  box-shadow: var(--tabbit-shadow);
+  border: var(--tabbit-card-border);
+}
+
+html body.tabbit-zhihu-mounted .tabbit-zhihu-answer-item .tabbit-zhihu-answer-item {
+  background: transparent !important;
+  padding: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-answer-item:last-child,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-answer-item:last-child {
+  margin-bottom: 0;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-answer-item .AuthorInfo,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-answer-item .AuthorInfo {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  min-height: 40px !important;
+  padding-right: 100px !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-answer-item .AuthorInfo-content,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-answer-item .AuthorInfo-content {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-answer-item .ContentItem-meta,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-answer-item .ContentItem-meta {
+  position: relative !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-answer-item .AuthorInfo .FollowButton,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-answer-item .AuthorInfo .FollowButton,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-answer-item .ContentItem-meta .FollowButton,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-answer-item .ContentItem-meta .FollowButton {
+  position: absolute !important;
+  top: 50% !important;
+  right: 0 !important;
+  left: auto !important;
+  transform: translateY(-50%) !important;
+  margin: 0 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .RichContent,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-answer-content,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .RichContent,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-answer-content {
+  color: var(--tabbit-title);
+  font-size: 15px;
+  line-height: 1.7;
+  font-weight: 400;
+  background: transparent;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .RichContent-inner,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .RichText,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .CopyrightRichText-richText,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .RichContent-inner,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .RichText,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .CopyrightRichText-richText {
+  color: var(--tabbit-title);
+  font-size: 15px;
+  line-height: 1.7;
+  font-weight: 400;
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: unset;
+  overflow: visible;
+  white-space: normal;
+  background: transparent;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .RichContent-cover,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-more,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .RichContent-cover,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-more {
+  display: none;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .QuestionHeader-side,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .Sticky,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .Question-sideColumn,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .QuestionHeader-side,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .Question-sideColumn,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .Sticky,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .Question-sideColumn {
+  display: none;
+}
+
+html body.tabbit-zhihu-mounted .ContentItem-actions > *,
+html body.tabbit-zhihu-mounted .ContentItem-actions button,
+html body.tabbit-zhihu-mounted .ContentItem-actions a,
+html body.tabbit-zhihu-mounted .VoteButton,
+html body.tabbit-zhihu-mounted .ContentItem-action {
+  display: none;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .tabbit-zhihu-actions,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .tabbit-zhihu-actions {
+  display: flex !important;
+  opacity: 1;
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 0;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  margin: 16px 0 0 0;
+  padding: 16px 0 0 0;
+  border: 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions button:not(.tabbit-zhihu-action-hidden),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions a:not(.tabbit-zhihu-action-hidden),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions button:not(.tabbit-zhihu-action-hidden),
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions a:not(.tabbit-zhihu-action-hidden) {
+  display: flex !important;
+  height: 32px;
+  min-width: auto;
+  padding: 0 16px;
+  margin: 0;
+  color: var(--tabbit-secondary);
+  background: rgba(0, 0, 0, 0.04);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: none;
+  font-size: 13px;
+  line-height: 32px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  align-items: center;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions > .tabbit-zhihu-action-group-visible,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions > .tabbit-zhihu-action-group-visible {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin: 0 !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions button:not(.tabbit-zhihu-action-hidden) > span,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions a:not(.tabbit-zhihu-action-hidden) > span,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions button:not(.tabbit-zhihu-action-hidden) > span,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions a:not(.tabbit-zhihu-action-hidden) > span {
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions button:not(.tabbit-zhihu-action-hidden) svg,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions a:not(.tabbit-zhihu-action-hidden) svg,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions button:not(.tabbit-zhihu-action-hidden) svg,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions a:not(.tabbit-zhihu-action-hidden) svg {
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin-right: 6px !important;
+  color: currentColor !important;
+  fill: currentColor !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions button:hover,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions a:hover,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions button:hover,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions a:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--tabbit-title);
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-answer-page .ContentItem-actions .VoteButton,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-question-page .ContentItem-actions .VoteButton {
+  display: flex !important;
+  color: var(--tabbit-title);
+  font-weight: 600;
+}
+
+html body.tabbit-zhihu-mounted .ContentItem-actions .VoteButton--down,
+html body.tabbit-zhihu-mounted .ContentItem-actions .ShareMenu,
+/* [v1.3.9 修复] 原为 .tabbit-mounted，应为 .tabbit-zhihu-mounted */
+html body.tabbit-zhihu-mounted .ContentItem-actions .OptionsButton,
+html body.tabbit-zhihu-mounted .ContentItem-actions .tabbit-zhihu-action-hidden,
+html body.tabbit-zhihu-mounted .ContentItem-actions button[aria-label="反对"],
+html body.tabbit-zhihu-mounted .ContentItem-actions button[aria-label="更多"] {
+  display: none !important;
+}
+
+html body.tabbit-zhihu-mounted .Recommendations-Main,
+html body.tabbit-zhihu-mounted .SimilarQuestions,
+html body.tabbit-zhihu-mounted [data-za-detail-view-path-module="RelatedQuestions"] {
+  width: var(--tabbit-content-width) !important;
+  max-width: var(--tabbit-content-width) !important;
+  margin: 0 auto 20px auto !important;
+  background: transparent !important;
+}
+
+html body.tabbit-zhihu-mounted .Recommendations-Main .Card,
+html body.tabbit-zhihu-mounted .SimilarQuestions .Card {
+  background: var(--tabbit-card-bg) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--tabbit-shadow) !important;
+  border: var(--tabbit-card-border) !important;
+  margin-bottom: 20px !important;
+  padding: 24px 32px !important;
+  box-sizing: border-box !important;
+}
+
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [aria-label*="广告"],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [aria-label*="推广"],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on img[alt*="广告"],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on .tabbit-zhihu-inline-promotion,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on.tabbit-zhihu-article-page .RichText-MCNLinkCardContainer,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on.tabbit-zhihu-article-page .pc-article-answer-big-img,
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [data-za-detail-view-path-module="ad" i],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [data-za-module-name="ad" i],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [data-za-detail-view-path-module*="advert" i],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [data-za-detail-view-path-module*="commercial" i],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [data-za-detail-view-path-module*="promotion" i],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [data-za-extra-module*="adjson" i],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [data-za-extra-module*="advert" i],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [data-za-extra-module*="commercial" i],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on [data-za-extra-module*="promotion" i],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on a[href*="/parker/"],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on a[href*="campaign"],
+html body.tabbit-zhihu-mounted.tabbit-zhihu-adblock-on a[href*="spu="] {
+  display: none !important;
+}
+
+#tabbit-zhihu-panel {
+  position: fixed;
+  right: 30px;
+  bottom: 30px;
+  z-index: 2147483647;
+  font-family: var(--tabbit-font);
+}
+
+#tabbit-zhihu-gear {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  border: 0;
+  background: rgba(245, 241, 230, 0.96);
+  color: var(--tabbit-title);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 48px;
+  text-align: center;
+  filter: grayscale(100%);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+#tabbit-zhihu-gear:hover {
+  transform: scale(1.05);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.12);
+}
+
+#tabbit-zhihu-gear:focus-visible {
+  outline: 2px solid var(--tabbit-title);
+  outline-offset: 2px;
+}
+
+#tabbit-zhihu-menu {
+  position: absolute;
+  right: 0;
+  bottom: 60px;
+  width: 190px;
+  padding: 16px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: rgba(245, 241, 230, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+#tabbit-zhihu-panel.is-open #tabbit-zhihu-menu {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.tabbit-zhihu-menu-title {
+  margin: 0 0 12px 0;
+  color: var(--tabbit-title);
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.tabbit-zhihu-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+  color: var(--tabbit-secondary);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.tabbit-zhihu-switch-row input[type="checkbox"] {
+  width: 34px;
+  height: 18px;
+  accent-color: var(--tabbit-title);
+  filter: grayscale(100%);
+  cursor: pointer;
+}
+
+.tabbit-zhihu-switch-row input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--tabbit-title);
+  outline-offset: 2px;
+}
+
+html body.tabbit-zhihu-mounted button[class*="Button--blue"],
+html body.tabbit-zhihu-mounted button[class*="Button--primary"],
+html body.tabbit-zhihu-mounted .Button--blue,
+html body.tabbit-zhihu-mounted .Button--primary,
+html body.tabbit-zhihu-mounted .FollowButton {
+  background: var(--tabbit-card-bg) !important;
+  color: var(--tabbit-title) !important;
+  border: var(--tabbit-card-border) !important;
+  box-shadow: var(--tabbit-shadow) !important;
+}
+
+html body.tabbit-zhihu-mounted button[class*="Button--blue"]:hover,
+html body.tabbit-zhihu-mounted button[class*="Button--primary"]:hover,
+html body.tabbit-zhihu-mounted .FollowButton:hover {
+  background: #EDE8D8 !important;
+  border-color: rgba(0, 0, 0, 0.12) !important;
+}
+
+html body.tabbit-zhihu-mounted .TopicTag,
+html body.tabbit-zhihu-mounted .Tag,
+html body.tabbit-zhihu-mounted [class*="topic-tag"] {
+  background: rgba(0, 0, 0, 0.04) !important;
+  color: var(--tabbit-title) !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+}
+
+html body.tabbit-zhihu-mounted .ContentItem-time,
+html body.tabbit-zhihu-mounted .ContentItem-actions,
+html body.tabbit-zhihu-mounted [class*="AnswerCard-meta"] {
+  color: var(--tabbit-secondary) !important;
+}
+
+@media screen and (max-width: 900px) {
+  :root {
+    --tabbit-content-width: calc(100vw - 40px);
+    --tabbit-nav-width: calc(100vw - 40px);
+    --header-offset: 90px;
+  }
+  #tabbit-zhihu-panel {
+    right: 15px;
+    bottom: 15px;
+  }
+  #tabbit-zhihu-gear {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+    line-height: 40px;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  :root {
+    --header-offset: 80px;
+  }
+  html body.tabbit-zhihu-mounted header[role="banner"] [role="search"],
+  html body.tabbit-zhihu-mounted header[role="banner"] .SearchBar {
+    display: none;
+  }
+}
